@@ -1093,3 +1093,25 @@ py -3.12 -m venv desktop\.venv; desktop\.venv\Scripts\pip install -r desktop\req
 desktop\.venv\Scripts\python -m golos_desktop
 powershell -File scripts\build-desktop.ps1
 ```
+
+---
+
+## Статус выполнения (обновлено 2026-12-24, Агент 2)
+
+> Итерация 1: Фаза 0 + каркас веб-клиента. Подробности — `docs/agent-2-progress.md`, `docs/environment-report.md`, `docs/agent-2-contract-clarifications.md`, `docs/adr/ADR-001-web-stack.md`. Заголовки задач выше не изменялись.
+
+| Задача | Статус | Результат |
+|---|---|---|
+| C-01 | done | `scripts/check-env.ps1` (только чтение, идемпотентен); `docs/environment-report.md` — вывод и таблица пробелов; порты: 8000 занят python(pid 21516), 5173/8443/443 свободны |
+
+| C-02 | done | Node.js LTS v26.15.1, npm 11.21.3 (winget `OpenJS.NodeJS.LTS`); `web/.nvmrc` = `26`, `engines.node >= 22`; `npm.ps1` блокируется ExecutionPolicy — использовать `npm.cmd` |
+| C-03 | done | JDK 17.0.21.1 (Microsoft OpenJDK) уже установлен: `javac`, `keytool`, `JAVA_HOME` в порядке; установка не потребовалась |
+| C-04 | blocked (отложено) | Установка не выполнялась по решению лида. Аудит: Android Studio и SDK обнаружены (`android-34`, build-tools 34.0.0, emulator 37.3.10, AVD API 37), устройство `7113f357` online; не хватает platform 35/build-tools 35; `adb`/`sdkmanager` не в PATH; WHPX выключен (нужен админ). План — `docs/environment-report.md` §3 |
+| C-05 | done | Каталоги `web/`, `android/`, `desktop/`, `docs/adr/`, `scripts/`; `.editorconfig`, `CHANGELOG.md`, `docs/adr/ADR-000-template.md`, `docs/agent-2-progress.md` (C-01…C-56). Корневые `README.md` и `.gitignore` не редактировались — нужные дополнения переданы лиду (`docs/environment-report.md` §5–6) |
+| C-06 | blocked (отложено) | mkcert не установлен; `mkcert -install` меняет хранилище CA (UAC/согласование). План и LAN-IP `192.168.31.176` — `docs/environment-report.md` §4; поддержка `VITE_DEV_HTTPS` и `certs/` заложена в `web/vite.config.ts` |
+| C-07 | done | `docs/api-contract.md` v1 получен; `docs/agent-2-contract-clarifications.md` — все 9 пунктов §3.2 со статусом `agreed`, открытых нет |
+| C-08 | done | `docs/adr/ADR-001-web-stack.md`: Vite 8 + React 18 + TS 6 strict + Zustand 5 + React Router 6 + CSS Modules; точные версии зафиксированы |
+| C-09 | done | `web/`: Vite + React + TS strict (`noUncheckedIndexedAccess`, alias `@/`), ESLint 10 flat config, Prettier, Vitest 5 + jsdom + Testing Library (smoke-тест), `.env.example`, proxy `/api` и `/ws` → `localhost:8000`; `package-lock.json` создан; `npm run build`, `typecheck`, `lint`, `test` — зелёные |
+| C-10…C-56 | todo | следующая итерация (C-10+ — после согласования контракта, контракт v1 заморожен) |
+
+Блокеры/замечания: C-04 (Android SDK 35, PATH, WHPX) и C-06 (mkcert, UAC) — отложены с планом; порт 8000 занят процессом python (вероятно, сервер Агента 1); в PowerShell на этой машине `npm` доступен как `npm.cmd` из-за ExecutionPolicy.

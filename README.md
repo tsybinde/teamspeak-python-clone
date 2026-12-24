@@ -2,17 +2,48 @@
 
 Self-hosted сервер голосовой связи «как TeamSpeak, но современнее»: каналы, права, голос в реальном времени, текст и администрирование. Сервер — **Python + Django** (управление, API, права, сигналинг), голос — **WebRTC SFU** (Opus, DTLS-SRTP, эхоподавление). Клиенты — **веб**, **Android**, **ПК**.
 
-> Статус: репозиторий содержит подробный план работ; код пишется по задачам из GitHub Issues. Текущая фаза — **Фаза 0 (подготовка окружения)**.
+> **Статус на 2026-12-24:** Фаза 0 закрыта (контракт `v1` заморожен, `aiortc`/Opus работают на Windows, каркасы сервера и веб-клиента собираются и проходят проверки). Дополнительно закрыты `S-08`, `S-09` (доменные модели и миграции). Текущая фаза — **Фаза 1 (MVP-ядро)**.
 
 ## Документация
 
-- [docs/architecture.md](docs/architecture.md) — архитектура, контракт API и WebSocket-сигналинга, модель прав, безопасность, развёртывание.
+- [docs/api-contract.md](docs/api-contract.md) — **замороженный контракт v1** REST `/api/v1/` и WebSocket-сигналинга (источник истины для сервера и клиентов).
+- [docs/architecture.md](docs/architecture.md) — архитектура, модель прав, безопасность, развёртывание.
 - [docs/roadmap.md](docs/roadmap.md) — сводный пошаговый список работ по фазам, гейты, график и реестр рисков.
-- [docs/agent-1-server.md](docs/agent-1-server.md) — детальный план **Агента 1**: сервер, медиаплоскость SFU, инфраструктура.
-- [docs/agent-2-clients.md](docs/agent-2-clients.md) — детальный план **Агента 2**: веб-клиент, Android, ПК-клиент.
+- [docs/agent-1-server.md](docs/agent-1-server.md) — детальный план **Агента 1**: сервер, медиаплоскость SFU, инфраструктура (статусы задач — в конце файла).
+- [docs/agent-2-clients.md](docs/agent-2-clients.md) — детальный план **Агента 2**: веб-клиент, Android, ПК-клиент; прогресс — [docs/agent-2-progress.md](docs/agent-2-progress.md).
+- [docs/agent-2-contract-clarifications.md](docs/agent-2-contract-clarifications.md) — ответы на 9 вопросов по контракту (все `agreed`).
 - [docs/issues.md](docs/issues.md) — индекс всех 114 задач со ссылками на GitHub Issues (метки `agent-1-server`, `agent-2-clients`, `contract`, `phase-0…4`; вехи по фазам).
+- [docs/env-report.md](docs/env-report.md) и [docs/environment-report.md](docs/environment-report.md) — отчёты о проверке окружения (сервер и клиенты).
+- [docs/adr/ADR-001-web-stack.md](docs/adr/ADR-001-web-stack.md) — выбор стека веб-клиента.
 
-Все задачи заведены в [GitHub Issues](https://github.com/tsybinde/teamspeak-python-clone/issues) — можно начинать работу с Phase 0 (`S-01`, `C-01`) и заморозки контракта `X-01`.
+Все задачи заведены в [GitHub Issues](https://github.com/tsybinde/teamspeak-python-clone/issues).
+
+## Быстрый старт
+
+**Требования:** Python 3.12 (`py -3.12`; 3.14 не использовать), Node.js 26 LTS + npm (только для сборки веба, см. `web/.nvmrc`), JDK 17 (для будущего Android-клиента). Docker, Redis и PostgreSQL пока не установлены — dev-окружение использует SQLite и in-memory channel layer.
+
+Сервер (Django + Channels + Daphne):
+
+```powershell
+cd server
+.\.venv\Scripts\python.exe -m pip install -r requirements\dev.txt   # если venv ещё не создан: py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py bootstrap --demo               # опционально: демо-данные
+.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000        # или: .\.venv\Scripts\python.exe -m daphne -b 127.0.0.1 -p 8000 config.asgi:application
+```
+
+Проверка сервера: `curl.exe http://127.0.0.1:8000/healthz/` → `{"status": "ok"}`; `pytest -q`; `ruff check .`; `python scripts\check_aiortc.py` (Opus + loopback SFU). На этой машине порт 8000 занят сторонним процессом — используйте `127.0.0.1:8010` или освободите порт.
+
+Веб-клиент (Vite + React + TypeScript):
+
+```powershell
+cd web
+npm.cmd ci
+npm.cmd run dev        # http://localhost:5173 (прокси /api → http://localhost:8000)
+npm.cmd run build; npm.cmd run typecheck; npm.cmd run lint; npm.cmd test
+```
+
+> В PowerShell политика ExecutionPolicy может блокировать `npm.ps1` — используйте `npm.cmd` или `Set-ExecutionPolicy -Scope Process Bypass`.
 
 ## Архитектура кратко
 
@@ -35,7 +66,7 @@ Self-hosted сервер голосовой связи «как TeamSpeak, но 
 | Сервер и медиа | **Агент 1** | Django-проект, модели, REST API, права, WebSocket-сигналинг, SFU на aiortc, администрирование, Docker, CI сервера | `server/` | `agent-1-server` |
 | Клиенты и поставка | **Агент 2** | веб-клиент (эталон), Android-приложение, ПК-приложение, сборки, CI клиентов, пользовательская документация | `web/`, `android/`, `desktop/` | `agent-2-clients` |
 
-Общий контракт API и сигналинга — [docs/architecture.md](docs/architecture.md) §4. Изменение контракта — через issue с меткой `contract` и подтверждение второй стороны.
+Общий контракт API и сигналинга — [docs/api-contract.md](docs/api-contract.md) v1 (заморожен, `CONTRACT_VERSION = 1`). Изменение контракта — через issue с меткой `contract` и подтверждение второй стороны.
 
 ## Пошаговый план по фазам
 

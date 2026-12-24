@@ -6,6 +6,8 @@ __pycache__/
 venv/
 .env
 .env.*
+!.env.example
+!**/.env.example
 db.sqlite3
 *.sqlite3
 .pytest_cache/
@@ -18,19 +20,34 @@ htmlcov/
 node_modules/
 web/dist/
 web/.vite/
+web/coverage/
+web/playwright-report/
+web/test-results/
+web/.env.local
+web/.env.*.local
 
 # Android
 android/.gradle/
 android/local.properties
 android/**/build/
+android/.idea/
+android/*.aab
 *.keystore
 *.jks
+keystore.properties
 android/app/release/
 
 # Desktop
 desktop/build/
 desktop/dist/
+desktop/.venv/
+desktop/logs/
 *.spec.bak
+
+# Dev-сертификаты (не коммитить)
+certs/
+*.pem
+*.key
 
 # IDE / OS
 .idea/

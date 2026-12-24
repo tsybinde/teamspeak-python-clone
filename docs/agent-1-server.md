@@ -120,7 +120,7 @@ teamspeak-python-clone/
 
 ## 3. Фаза 0 — подготовка окружения (S-01 … S-07)
 
-### [ ] S-01. Ревизия окружения и фиксация версий
+### [x] S-01. Ревизия окружения и фиксация версий
 - **Цель:** убедиться, что в системе есть всё нужное, и зафиксировать фактические версии в `docs/env-report.md`.
 - **Шаги:**
   1. Выполнить в PowerShell: `python --version`, `py -0p` (список установленных Python), `pip --version`, `git --version`, `docker --version`, `java -version`.
@@ -135,7 +135,7 @@ teamspeak-python-clone/
 - **Зависимости:** —
 - **Риски/примечания:** не полагаться на то, что что-то уже установлено; для Redis/Postgres в MVP предусмотрен fallback (SQLite + InMemoryChannelLayer), но Docker должен быть проверен здесь, т.к. от него зависит S-47.
 
-### [ ] S-02. Каркас репозитория и виртуальное окружение Python 3.12
+### [x] S-02. Каркас репозитория и виртуальное окружение Python 3.12
 - **Цель:** создать структуру каталогов из раздела 1.3 и изолированное окружение.
 - **Шаги:**
   1. `git init` в `teamspeak-python-clone/` (если ещё не инициализирован), настроить `.gitignore` (`.venv/`, `__pycache__/`, `*.sqlite3`, `.env`, `media/`, `.pytest_cache/`, `.ruff_cache/`).
@@ -151,7 +151,7 @@ teamspeak-python-clone/
 - **Зависимости:** S-01
 - **Риски/примечания:** на Windows PowerShell 5.1 `Activate.ps1` может блокироваться ExecutionPolicy — лечится `-Scope Process`.
 
-### [ ] S-03. Зависимости проекта и воспроизводимая установка
+### [x] S-03. Зависимости проекта и воспроизводимая установка
 - **Цель:** зафиксировать весь стек в `requirements/` и установить его.
 - **Шаги:**
   1. `server/requirements/base.txt`: `Django>=5.0,<5.2`, `djangorestframework`, `djangorestframework-simplejwt`, `channels`, `daphne`, `aiortc`, `django-cors-headers`, `django-environ` (или `python-dotenv`), `drf-spectacular`, `av` (транзитивно с aiortc — проверить).
@@ -166,7 +166,7 @@ teamspeak-python-clone/
 - **Зависимости:** S-02
 - **Риски/примечания:** `aiortc` тянет `av` (PyAV) и `cryptography`; на Windows колёса под cp312 обычно есть — если сборка из исходников, проверить наличие компилятора/VC++ (см. S-04). Не смешивать Python 3.14 и 3.12 в одном venv.
 
-### [ ] S-04. Smoke-проверка aiortc и Opus на Windows
+### [x] S-04. Smoke-проверка aiortc и Opus на Windows
 - **Цель:** доказать, что медиастек работает на машине разработчика до написания SFU.
 - **Шаги:**
   1. `server/scripts/check_aiortc.py`: импорт `aiortc`, печать версии; создание `RTCPeerConnection`; `RTCRtpSender`/`RTCRtpReceiver`; проверка `aiortc.codecs` (наличие Opus: `get_capabilities("audio")` содержит `audio/opus`).
@@ -181,7 +181,7 @@ teamspeak-python-clone/
 - **Зависимости:** S-03
 - **Риски/примечания:** главный технический риск Фазы 0. Если loopback не идёт из-за отсутствия Opus/VC++ — зафиксировать как блокер и рассмотреть альтернативу (напр., `aiortc` в WSL2/Docker), но не менять архитектуру без согласования.
 
-### [ ] S-05. Конфигурация Django по окружениям (12-factor)
+### [x] S-05. Конфигурация Django по окружениям (12-factor)
 - **Цель:** единый `config/settings/` с разделением dev/prod/test и чтением из `.env`.
 - **Шаги:**
   1. Создать `config/settings/base.py`: `SECRET_KEY` из env, `INSTALLED_APPS` (django.contrib.*, rest_framework, corsheaders, channels, drf_spectacular, apps.*), `MIDDLEWARE`, `REST_FRAMEWORK` (JWT-аутентификация по умолчанию, пагинация, throttling-классы), `CHANNEL_LAYERS` (in-memory для dev/test, `channels_redis` для prod по env).
@@ -197,7 +197,7 @@ teamspeak-python-clone/
 - **Зависимости:** S-03
 - **Риски/примечания:** `SECRET_KEY` в dev — только dev-значение; в prod отсутствие переменной должно ронять старт.
 
-### [ ] S-06. Скелет Django + ASGI + Channels + Daphne
+### [x] S-06. Скелет Django + ASGI + Channels + Daphne
 - **Цель:** работающий HTTP- и WS-каркас с healthcheck.
 - **Шаги:**
   1. `django-admin startproject config server` (либо вручную) и создать приложения `python manage.py startapp accounts apps/accounts` и аналогично для остальных (можно на последующих задачах).
@@ -212,7 +212,7 @@ teamspeak-python-clone/
 - **Зависимости:** S-05
 - **Риски/примечания:** Channels 4 требует `daphne` в `INSTALLED_APPS` первым, чтобы `runserver` использовал ASGI.
 
-### [ ] S-07. Инструменты качества: pytest, ruff, pre-commit, git
+### [x] S-07. Инструменты качества: pytest, ruff, pre-commit, git
 - **Цель:** единая точка проверки качества до написания кода.
 - **Шаги:**
   1. `pyproject.toml`: `[tool.pytest.ini_options]` (`DJANGO_SETTINGS_MODULE = "config.settings.test"`, `asyncio_mode = "auto"`, `testpaths = ["tests"]`, `pythonpath = ["."]`); `[tool.ruff]` (line-length 100, target py312, select E,F,I,B,UP).
@@ -233,7 +233,7 @@ teamspeak-python-clone/
 
 > Цель фазы: **два браузера в одной комнате слышат друг друга < 500 мс в локальной сети** (проверяется в S-27), при этом есть аутентификация, серверы, каналы, базовые права, модерация и чат.
 
-### [ ] S-08. Доменные модели ядра: User, Guild, Channel, Membership
+### [x] S-08. Доменные модели ядра: User, Guild, Channel, Membership
 - **Цель:** базовая схема данных, на которой строятся API и сигналинг.
 - **Шаги:**
   1. `accounts.User` — кастомный `AbstractUser` (`email` уникальный, `display_name`, `avatar`, `is_server_admin`, `created_at`); `AUTH_USER_MODEL = "accounts.User"`.
@@ -249,7 +249,7 @@ teamspeak-python-clone/
 - **Зависимости:** S-06
 - **Риски/примечания:** кастомный `User` нужно объявить до первых миграций — иначе болезненная миграция `AUTH_USER_MODEL`; древовидность каналов — через `parent` (adjacency list), без сторонних библиотек (при необходимости позже — `django-mptt`, но для десятков каналов не нужен).
 
-### [ ] S-09. Миграции, сиды и bootstrap-команда
+### [x] S-09. Миграции, сиды и bootstrap-команда
 - **Цель:** воспроизводимое наполнение БД для разработки и тестов.
 - **Шаги:**
   1. Management-команда `bootstrap`: создаёт admin-пользователя (`admin`/`admin`, только dev), демо-сервер, каналы «Lobby» (voice) и «General» (text), роль `Default`.
@@ -1119,4 +1119,31 @@ teamspeak-python-clone/
 3. После каждой фазы — короткий отчёт в `docs/progress.md`: что закрыто, что перенесено, отклонения от оценок, открытые вопросы к Агенту 2.
 4. Точки синхронизации с Агентом 2: (а) после S-11/S-13 — черновик контракта; (б) после S-22 — рабочий WS-сигналинг для веб-клиента; (в) после S-27 — приёмка MVP; (г) после S-45 — заморозка контракта `v1`.
 5. Вопросы, требующие решения пользователя/лида: выбор схемы масштабирования SFU (S-51), необходимость записи разговоров (S-40), политика хранения файлов (S-36), состав мониторинга (S-54).
+
+---
+
+## Статус выполнения
+
+### Фаза 0 (S-01…S-07) — завершена 2026-12-24
+
+- S-01: `docs/env-report.md` создан; Python 3.12.10 (основной), pip 26.3.1 в venv, git 2.56.1, Java 17, VC++ 14.51.36247. Docker, Redis, PostgreSQL, Node.js — отсутствуют; планы установки/fallback зафиксированы в отчёте.
+- S-02: созданы `server/.venv` (Python 3.12.10), каталоги `server/apps`, `server/config/settings`, `server/tests`, `server/scripts`, `server/requirements`, `deploy/`, `.github/workflows/`; корневой `.gitignore` не изменялся.
+- S-03: установлены `requirements/dev.txt` (Django 5.1.15, DRF 3.17.2, channels 4.3.2, daphne 4.2.3, aiortc 1.18.0, av 19.1.0, drf-spectacular 0.30.0 и др.); lock — `server/requirements/lock-dev.txt`. Импорты django/rest_framework/channels/daphne/aiortc/av — ok.
+- S-04: `server/scripts/check_aiortc.py` — `opus: found`, `loopback: 68–70 packets received`, exit 0. Примечание: в aiortc 1.18 удалённому пиру нужно передавать `localDescription` после сбора кандидатов (исходный объект `answer` кандидатов не содержит), иначе ICE не стартует; в скрипте STUN отключён (`RTCConfiguration(iceServers=[])`).
+- S-05: `config/settings/{base,dev,prod,test}.py`, `.env.example` (все переменные сверены grep'ом), `manage.py` с дефолтом `config.settings.dev`; в prod отсутствие `SECRET_KEY`/`DATABASE_URL`/`REDIS_URL` роняет старт.
+- S-06: `config/asgi.py` (ProtocolTypeRouter, http + websocket AuthMiddlewareStack), `config/routing.py` (пустой список), `config/urls.py` (`/admin/`, `/healthz/`, `/api/v1/` → `config/api_urls.py`). `manage.py check` для dev/test — no issues. Daphne проверен на 127.0.0.1:8010 (порт 8000 занят чужим процессом `manage.py runserver 127.0.0.1:8000 --noreload`, PID 21516): `curl.exe http://127.0.0.1:8010/healthz/` → `{"status": "ok"}` (200). WS `/ws/signaling/` пока не обслуживается (пустой `websocket_urlpatterns`, consumer появится в S-16).
+- S-07: `pyproject.toml` (pytest: DJANGO_SETTINGS_MODULE=config.settings.test, asyncio_mode=auto, testpaths=["tests"], pythonpath=["."]; ruff: line-length 100, py312, E/F/I/B/UP; исключены .venv, __pycache__, для миграций отключён E501), `tests/test_health.py`. `ruff check .` — All checks passed; `pytest -q` — зелёный. `pre-commit` не подключался (опционально).
+
+### S-08, S-09 (сверх Фазы 0)
+
+- S-08: модели `accounts.User` (кастомный AbstractUser, `AUTH_USER_MODEL="accounts.User"`), `guilds.Guild`, `guilds.Channel` (voice/text, parent, unique(guild,parent,name) + unique(guild,name) для корневых, индекс по guild/parent/position), `guilds.Membership` (unique(user,guild)), `guilds.Invite`. Миграции `apps/accounts/migrations/0001_initial.py`, `apps/guilds/migrations/0001_initial.py`; `migrate` и `makemigrations --check` чистые. Тесты: `tests/test_models.py` (6 тестов), `tests/factories.py`.
+- S-09: management-команда `bootstrap` (admin/admin, Guild demo, Lobby/General, Membership owner; отключается `ALLOW_DEV_BOOTSTRAP=False`, в prod False), `server/scripts/dev.ps1`, `tests/test_bootstrap.py::test_bootstrap_idempotent`. Отклонение: роль `Default` не создаётся — модель `Role` появится в S-14 (`permissions`), тогда команда `bootstrap`/`seed_permissions` будет дополнена.
+- Проверки: `ruff check .` — All checks passed; `pytest -q` — 8 passed; `manage.py check` dev/test — no issues; `manage.py makemigrations --check` — No changes detected; `check_aiortc.py` — exit 0; `bootstrap` дважды — без ошибок и дублей.
+
+### Отклонения и открытые вопросы
+
+- Порт 8000 занят посторонним процессом Python (`manage.py runserver 127.0.0.1:8000 --noreload`, PID 21516) — не освобождался; проверка Daphne выполнена на порту 8010.
+- Docker/Redis/PostgreSQL не устанавливались (см. `docs/env-report.md`); dev/test работают на SQLite + InMemoryChannelLayer.
+- Корневой `.gitignore` не изменялся; дополнять не требуется (`.venv/`, `.env`, `db.sqlite3`, `__pycache__`, кэши уже игнорируются).
+- Коммиты не выполнялись (по указанию лида).
 
