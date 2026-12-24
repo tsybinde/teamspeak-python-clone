@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+db.sqlite3
+*.sqlite3
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / веб-клиент
+node_modules/
+web/dist/
+web/.vite/
+
+# Android
+android/.gradle/
+android/local.properties
+android/**/build/
+*.keystore
+*.jks
+android/app/release/
+
+# Desktop
+desktop/build/
+desktop/dist/
+*.spec.bak
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Логи и временные файлы
+*.log
+tmp/
+scratch/
