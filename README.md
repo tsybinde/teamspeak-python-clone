@@ -2,7 +2,7 @@
 
 Self-hosted сервер голосовой связи «как TeamSpeak, но современнее»: каналы, права, голос в реальном времени, текст и администрирование. Сервер — **Python + Django** (управление, API, права, сигналинг), голос — **WebRTC SFU** (Opus, DTLS-SRTP, эхоподавление). Клиенты — **веб**, **Android**, **ПК**.
 
-> **Статус на 2026-12-24:** Фаза 0 закрыта (контракт `v1` заморожен, `aiortc`/Opus работают на Windows, каркасы сервера и веб-клиента собираются и проходят проверки). Дополнительно закрыты `S-08`, `S-09` (доменные модели и миграции). Текущая фаза — **Фаза 1 (MVP-ядро)**.
+> **Статус на 2026-12-24:** Фаза 0 закрыта полностью (контракт `v1` заморожен, `aiortc`/Opus работают на Windows, каркасы сервера и веб-клиента собираются и проходят проверки, `C-04`/`C-06` доукомплектованы). Дополнительно закрыты `S-08`, `S-09` (доменные модели и миграции). Окружение для Фазы 1–2 готово: PostgreSQL 17.12 и Redis 5.0.14.1 локально, Android SDK 35 + `adb` в PATH, mkcert с CA и dev-сертификатом, Playwright Chromium, PyQt6 + PyQt6-WebEngine в `desktop/.venv`. Текущая фаза — **Фаза 1 (MVP-ядро)**.
 
 ## Документация
 
@@ -20,7 +20,7 @@ Self-hosted сервер голосовой связи «как TeamSpeak, но 
 
 ## Быстрый старт
 
-**Требования:** Python 3.12 (`py -3.12`; 3.14 не использовать), Node.js 26 LTS + npm (только для сборки веба, см. `web/.nvmrc`), JDK 17 (для будущего Android-клиента). Docker, Redis и PostgreSQL пока не установлены — dev-окружение использует SQLite и in-memory channel layer.
+**Требования:** Python 3.12 (`py -3.12`; 3.14 не использовать), Node.js 26 LTS + npm (только для сборки веба, см. `web/.nvmrc`), JDK 17 (Android-клиент), Android SDK 35 (`adb` и `sdkmanager` в PATH). Dev-окружение по умолчанию использует SQLite и in-memory channel layer; PostgreSQL 17.12 и Redis 5.0.14.1 установлены локально (per-user, без служб) и запускаются скриптом `scripts/local-services.ps1` (`start|stop|status`). Docker Desktop не установлен (нужен админ и WSL2) — `docker-compose` из `deploy/` проверяется в CI/на машине с Docker.
 
 Сервер (Django + Channels + Daphne):
 
@@ -44,6 +44,14 @@ npm.cmd run build; npm.cmd run typecheck; npm.cmd run lint; npm.cmd test
 ```
 
 > В PowerShell политика ExecutionPolicy может блокировать `npm.ps1` — используйте `npm.cmd` или `Set-ExecutionPolicy -Scope Process Bypass`.
+
+Локальные сервисы (PostgreSQL `127.0.0.1:5432`, БД/пользователь `golos`/`golos`; Redis `127.0.0.1:6379`):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\local-services.ps1 start   # stop | status
+```
+
+Клиентские инструменты: Android SDK 35 + `adb`/`sdkmanager` в пользовательском PATH (устройство `7113f357` авторизовано); mkcert v1.4.4 с пользовательским CA и dev-сертификатом `certs/dev-cert.pem` (SAN: `localhost`, `127.0.0.1`, `192.168.31.176`; `certs/` в `.gitignore`); Playwright Chromium в `%LOCALAPPDATA%\ms-playwright`; `desktop/.venv` с PyQt6 6.12.2 и PyQt6-WebEngine 6.140.1. Подробности — в `docs/env-report.md` и `docs/environment-report.md`.
 
 ## Архитектура кратко
 

@@ -165,3 +165,97 @@ certs/
 - Быстрый старт: сервер (Агент 1, `py -3.12`), веб-клиент (`cd web; npm ci; npm run dev`), ссылки на `docs/architecture.md`, `docs/agent-1-server.md`, `docs/agent-2-clients.md`, `docs/environment-report.md`, `docs/agent-2-progress.md`, `docs/adr/ADR-001-web-stack.md`.
 - Требования к окружению: Node.js 26 LTS (сборка веба; `.nvmrc`), JDK 17 (Gradle), Python 3.12.
 - Упоминание `CHANGELOG.md` и соглашение о ветках/PR.
+
+## 7. Доустановка для Фазы 1–2 (2026-12-24)
+
+> Пользователь `tsybi` (`IsAdmin=False`), установки per-user, без UAC. `server/`, `web/package.json`, `web/package-lock.json`, `README.md`, `.gitignore` не изменялись; коммиты не выполнялись.
+
+### 7.1. Android SDK 35 и PATH (C-04)
+
+- Лицензии приняты: `sdkmanager.bat --licenses` → `All SDK package licenses accepted.`
+- Установлены без администратора:
+  `sdkmanager.bat "platforms;android-35" "build-tools;35.0.0"` → `platforms\android-35`, `build-tools\35.0.0` (каталоги существуют).
+- Фрагмент `sdkmanager.bat --list_installed`:
+
+```text
+Installed packages:
+  Path                                                    | Version | Description                                | Location
+  -------                                                 | ------- | -------                                    | -------
+  build-tools;34.0.0                                      | 34.0.0  | Android SDK Build-Tools 34                 | build-tools\34.0.0
+  build-tools;35.0.0                                      | 35.0.0  | Android SDK Build-Tools 35                 | build-tools\35.0.0
+  emulator                                                | 37.3.10 | Android Emulator                           | emulator
+  platform-tools                                          | 37.0.3  | Android SDK Platform-Tools                 | platform-tools
+  platforms;android-34                                    | 3       | Android SDK Platform 34                    | platforms\android-34
+  platforms;android-35                                    | 2       | Android SDK Platform 35                    | platforms\android-35
+  system-images;android-37.0;google_apis_playstore;x86_64 | 8       | Google Play Intel x86_64 Atom System Image | system-images\android-37.0\google_apis_playstore\x86_64
+```
+
+- Пользовательский `Path` (`[Environment]::SetEnvironmentVariable('Path', ..., 'User')`): добавлены два пути без дублей (было 14 записей → стало 16):
+  `C:\Users\tsybi\AppData\Local\Android\Sdk\platform-tools` и `C:\Users\tsybi\AppData\Local\Android\Sdk\cmdline-tools\latest\bin`. `JAVA_HOME` (`C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot\`) задан, `sdkmanager.bat` работает.
+- Проверка в окружении новой сессии (Machine Path + User Path, новый процесс `cmd.exe`):
+
+```text
+C:\Users\tsybi\AppData\Local\Android\Sdk\platform-tools\adb.exe
+List of devices attached
+7113f357	device
+
+C:\Users\tsybi\AppData\Local\Android\Sdk\cmdline-tools\latest\bin\sdkmanager.bat
+C:\Users\tsybi\AppData\Local\Microsoft\WinGet\Packages\FiloSottile.mkcert_Microsoft.Winget.Source_8wekyb3d8bbwe\mkcert.exe
+C:\Program Files\nodejs\node.exe
+```
+
+- Итог: `platforms;android-35` и `build-tools;35.0.0` установлены, `adb`/`sdkmanager` доступны в PATH, устройство `7113f357` — `device`. Расхождений с планом нет. WHPX по-прежнему выключен (требует администратора и перезагрузки) — основной стенд физическое устройство.
+
+### 7.2. mkcert и dev-TLS для LAN (C-06)
+
+- Установка: `winget install --id FiloSottile.mkcert -e --accept-package-agreements --accept-source-agreements --disable-interactivity` → `Successfully installed` (версия пакета 1.4.4). winget добавил в пользовательский `Path` каталог пакета:
+  `C:\Users\tsybi\AppData\Local\Microsoft\WinGet\Packages\FiloSottile.mkcert_Microsoft.Winget.Source_8wekyb3d8bbwe\mkcert.exe` (дублей нет).
+- `mkcert -version` → `v1.4.4`
+- `mkcert -CAROOT` → `C:\Users\tsybi\AppData\Local\mkcert` (`rootCA.pem`, `rootCA-key.pem`).
+- LAN IP: `192.168.31.176` (интерфейс «Беспроводная сеть»).
+- `mkcert -install`: показал стандартный диалог Windows «Предупреждение системы безопасности» (подтверждение установки корневого сертификата в **пользовательское** хранилище; это не запрос UAC/прав администратора). Диалог подтверждён кнопкой «Да».
+  - CA установлен в `Cert:\CurrentUser\Root`: Subject `CN=mkcert FREM_PC\tsybi@frem_PC (Dmitry tsybin), O=mkcert development CA`, thumbprint `6B99560EB3B85AD127E2E4FF435F33A04E1F95EA`, действителен до 24.12.2036.
+  - Примечание mkcert: CA не добавлен в Java trust store (`Note: the local CA is not installed in the Java trust store`) — для браузеров/Android не требуется, для JVM-инструментов при необходимости импортировать `rootCA.pem` через `keytool`. Фактическая причина (вывод `mkcert -install`, код возврата 1): `keytool -importcert` не смог записать `C:\Program Files\Microsoft\jdk-17.0.21.103-hotspot\lib\security\cacerts` (нет прав на каталог JDK, `FileNotFoundException`/отказ доступа); на установку CA в пользовательское хранилище Windows это не влияет — `Created a new local CA` и `The local CA is now installed in the system trust store!` выполнены.
+- Выпущен dev-сертификат (каталог `certs/` игнорируется `.gitignore`, в репозиторий не коммитится):
+
+```powershell
+mkcert -cert-file certs\dev-cert.pem -key-file certs\dev-key.pem 192.168.31.176 localhost 127.0.0.1 ::1
+```
+
+  - Файлы: `certs\dev-cert.pem`, `certs\dev-key.pem`; SAN: `192.168.31.176`, `localhost`, `127.0.0.1`, `::1`; срок действия до 24.03.2029.
+  - Проверка цепочки: `X509Chain.Build` (с `RevocationMode=NoCheck`) → `True`, цепочка до `mkcert development CA` из пользовательского хранилища. (`certutil -verify` сообщает `CERT_TRUST_IS_PARTIAL_CHAIN`, т.к. CA установлен только в пользовательском хранилище — ожидаемо.)
+  - При смене LAN IP перевыпустить: `mkcert -cert-file certs\dev-cert.pem -key-file certs\dev-key.pem <новый-IP> localhost 127.0.0.1 ::1`.
+  - `web/vite.config.ts` уже читает `certs/dev-cert.pem` и `certs/dev-key.pem` при `VITE_DEV_HTTPS=true`.
+  - Для Android (C-34+): импортировать `rootCA.pem` как пользовательский сертификат ЦС (для браузера; для нативного debug — `network_security_config` с `<certificates src="user"/>`).
+
+### 7.3. Playwright Chromium (для C-29)
+
+- Команда (из `web/`, без изменения `web/package.json` и `web/package-lock.json`): `npx --yes playwright@latest install chromium`.
+- Скачано в `C:\Users\tsybi\AppData\Local\ms-playwright`:
+  - `chromium-1260` — Chrome for Testing `161.0.8219.4` (playwright chromium v1260), 687,1 МБ, исполняемый файл `chromium-1260\chrome-win64\chrome.exe` (ProductVersion `161.0.8219.4`);
+  - `chromium_headless_shell-1260` — 323,5 МБ; `ffmpeg-1013` — 3,8 МБ; `winldd-1007` — 0,2 МБ.
+  - Итого ~1014,7 МБ.
+- Примечание: npx предупредил, что Playwright ещё не добавлен в зависимости `web/package.json` — пакет `@playwright/test` появится в C-29.
+
+### 7.4. PyQt6 + PyQt6-WebEngine (для C-42/C-43)
+
+- Создан venv: `py -3.12 -m venv desktop/.venv` → Python 3.12.10, путь `teamspeak-python-clone\desktop\.venv` (в `.gitignore`, строка 43), размер ~571 МБ.
+- Установлено (`pip` 26.3.1): `PyQt6 6.12.2`, `PyQt6-Qt6 6.12.1`, `PyQt6-sip 13.13.2`, `PyQt6-WebEngine 6.140.1`, `PyQt6-WebEngine-Qt6 6.140.1`.
+- Проверка `QT_QPA_PLATFORM=offscreen` (venv Python):
+
+```text
+Qt 6.12.0 PyQt 6.12.2
+QApplication ok, platform= offscreen
+QWebEngineView created: True
+exit=0
+```
+
+  Т.е. импорт `PyQt6.QtWidgets.QApplication`, `PyQt6.QtWebEngineWidgets.QWebEngineView`, создание `QApplication([])` и `QWebEngineView()` проходят без падений.
+- Замечание: ветки Qt у PyQt6 (6.12.1) и PyQt6-WebEngine (6.140.1) различаются; offscreen-проверка прошла, но в C-43 зафиксировать точные версии и проверить реальное окно WebEngine.
+
+### 7.5. Итоги доустановки
+
+- **C-04 → done**: platform 35 + build-tools 35.0.0 установлены, `adb`/`sdkmanager` в пользовательском PATH, устройство `7113f357` online.
+- **C-06 → done**: mkcert v1.4.4 установлен, CA в пользовательском хранилище, сертификат для LAN `192.168.31.176` выпущен и проверен (`certs/` не коммитится).
+- Заблокированных установок нет; UAC не потребовался (только диалог подтверждения сертификата пользовательского хранилища).
+- Вне доустановки: WHPX/Hyper-V (нужен админ + перезагрузка, эмулятор не обязателен — стенд физическое устройство).
