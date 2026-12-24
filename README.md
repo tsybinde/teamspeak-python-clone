@@ -10,6 +10,9 @@ Self-hosted сервер голосовой связи «как TeamSpeak, но 
 - [docs/roadmap.md](docs/roadmap.md) — сводный пошаговый список работ по фазам, гейты, график и реестр рисков.
 - [docs/agent-1-server.md](docs/agent-1-server.md) — детальный план **Агента 1**: сервер, медиаплоскость SFU, инфраструктура.
 - [docs/agent-2-clients.md](docs/agent-2-clients.md) — детальный план **Агента 2**: веб-клиент, Android, ПК-клиент.
+- [docs/issues.md](docs/issues.md) — индекс всех 114 задач со ссылками на GitHub Issues (метки `agent-1-server`, `agent-2-clients`, `contract`, `phase-0…4`; вехи по фазам).
+
+Все задачи заведены в [GitHub Issues](https://github.com/tsybinde/teamspeak-python-clone/issues) — можно начинать работу с Phase 0 (`S-01`, `C-01`) и заморозки контракта `X-01`.
 
 ## Архитектура кратко
 
